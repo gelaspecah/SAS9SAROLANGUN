@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>SAS SMAN 9 Sarolangun - Portal Ujian (90 Menit)</title>
+  <title>SAS SMAN 9 Sarolangun - Portal Ujian (75 Menit)</title>
 
   <!-- Konfigurasi PWA & Tampilan Layar Utama (iPhone / Android / APK) -->
   <meta name="theme-color" content="#1e3a8a" />
@@ -35,7 +35,7 @@
       <img src="/logo-sman9.jpg" alt="Logo SMA Negeri 9 Sarolangun" class="w-10 h-10 object-contain rounded bg-white p-0.5" />
       <div>
         <h1 class="text-base md:text-lg font-bold tracking-wide">PORTAL SUMATIF AKHIR SEMESTER (SAS)</h1>
-        <p class="text-xs text-blue-200">SMA Negeri 9 Sarolangun · 6 Ruang Ujian · Durasi Terkunci 90 Menit</p>
+        <p class="text-xs text-blue-200">SMA Negeri 9 Sarolangun · 6 Ruang Ujian · Durasi Terkunci 75 Menit</p>
       </div>
     </div>
     <div class="flex items-center gap-2">
@@ -52,7 +52,7 @@
   <main id="view-login" class="flex-1 flex items-center justify-center p-4 no-print">
     <div class="bg-white w-full max-w-md rounded-xl shadow-lg p-6 border border-slate-200">
       <h2 class="text-xl font-bold text-slate-800 mb-1">Verifikasi Peserta Ujian</h2>
-      <p class="text-sm text-slate-500 mb-5">Durasi ujian ditetapkan 90 menit sejak sesi dimulai.</p>
+      <p class="text-sm text-slate-500 mb-5">Durasi ujian ditetapkan 75 menit sejak sesi dimulai.</p>
 
       <form id="form-login" class="space-y-4">
         <div>
@@ -111,7 +111,7 @@
     </div>
   </main>
 
-  <!-- 2. HALAMAN UJIAN (GOOGLE FORM + TIMER 90 MENIT + PENGAWASAN) -->
+  <!-- 2. HALAMAN UJIAN (GOOGLE FORM + TIMER 75 MENIT + PENGAWASAN) -->
   <section id="view-exam" class="hidden flex-1 flex flex-col no-print">
     <div class="bg-white border-b border-slate-200 px-4 py-2 flex flex-wrap items-center justify-between gap-2 text-xs">
       <div class="flex items-center gap-2 flex-wrap">
@@ -121,14 +121,14 @@
       </div>
       <div class="flex items-center gap-2 flex-wrap">
         <span id="lbl-timer" class="bg-slate-900 text-amber-300 px-3 py-1 rounded font-mono font-bold">
-          Sisa Waktu: 90:00
+          Sisa Waktu: 75:00
         </span>
         <span id="lbl-pelanggaran" class="bg-emerald-100 text-emerald-800 px-2.5 py-1 rounded font-semibold">
           Pelanggaran: 0 / 3
         </span>
         <button id="btn-selesai" onclick="konfirmasiSelesai()" disabled
           class="bg-slate-300 text-slate-500 cursor-not-allowed px-3 py-1 rounded font-medium transition">
-          Terkunci (90 mnt)
+          Terkunci (75 mnt)
         </button>
       </div>
     </div>
@@ -136,13 +136,13 @@
     <div class="relative flex-1 w-full bg-slate-200">
       <iframe id="gform-frame" src="" class="w-full h-[calc(100vh-105px)] border-0">Memuat soal...</iframe>
 
-      <!-- OVERLAY WAKTU 90 MENIT SELESAI -->
+      <!-- OVERLAY WAKTU 75 MENIT SELESAI -->
       <div id="timeup-overlay" class="hidden absolute inset-0 bg-slate-900/95 text-white flex items-center justify-center p-6 z-40">
         <div class="max-w-md w-full bg-slate-800 border border-slate-700 rounded-xl p-6 text-center shadow-2xl">
           <div class="text-4xl mb-2">⏱️</div>
-          <h3 class="text-xl font-bold mb-2">WAKTU UJIAN 90 MENIT BERAKHIR</h3>
+          <h3 class="text-xl font-bold mb-2">WAKTU UJIAN 75 MENIT BERAKHIR</h3>
           <p class="text-sm text-slate-300 mb-5">
-            Durasi pelaksanaan ujian selama 90 menit telah selesai. Pastikan lembar jawaban telah dikirim (Submit) dan tutup sesi ujian.
+            Durasi pelaksanaan ujian selama 75 menit telah selesai. Pastikan lembar jawaban telah dikirim (Submit) dan tutup sesi ujian.
           </p>
           <button onclick="tutupSesiWaktuHabis()"
             class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2.5 rounded-lg text-sm">
@@ -183,7 +183,7 @@
             -
           </span>
         </div>
-        <p class="text-xs text-slate-500 mt-0.5">Menampilkan peserta sesuai ruang pengawas · Durasi baku ujian: 90 menit.</p>
+        <p class="text-xs text-slate-500 mt-0.5">Menampilkan peserta sesuai ruang pengawas · Durasi baku ujian: 75 menit.</p>
       </div>
       <div class="flex items-center gap-2 flex-wrap">
         <button id="btn-toggle-suara" onclick="toggleSuaraNotifikasi()"
@@ -260,7 +260,7 @@
             <th class="p-3">Nama Peserta</th>
             <th class="p-3">Kelas</th>
             <th class="p-3">Mapel</th>
-            <th class="p-3">Sisa Waktu (90 mnt)</th>
+            <th class="p-3">Sisa Waktu (75 mnt)</th>
             <th class="p-3">Pindah Tab</th>
             <th class="p-3">Status</th>
             <th class="p-3">Aksi</th>
@@ -380,7 +380,7 @@
     };
 
     const MAX_PELANGGARAN = 3;
-    const DURASI_MENIT = 90;
+    const DURASI_MENIT = 75;
     const DURASI_DETIK = DURASI_MENIT * 60;
 
     let sesiAktif = null;
@@ -412,7 +412,7 @@
     }
 
     // ==========================================
-    // 2. LOGIKA LOGIN & TIMER 90 MENIT
+    // 2. LOGIKA LOGIN & TIMER 75 MENIT
     // ==========================================
     document.getElementById("form-login").addEventListener("submit", async (e) => {
       e.preventDefault();
@@ -519,14 +519,14 @@
 
       ujianBerlangsung = true;
       perbaruiBadgePelanggaran();
-      jalankanTimer90Menit();
+      jalankanTimer75Menit();
 
       if (jumlahPelanggaran >= MAX_PELANGGARAN) {
         kunciLayarUjian("Batas pelanggaran terlampaui sebelum sesi dilanjutkan.");
       }
     }
 
-    function jalankanTimer90Menit() {
+    function jalankanTimer75Menit() {
       if (intervalTimer) clearInterval(intervalTimer);
 
       const tick = async () => {
@@ -697,7 +697,7 @@
 
     async function konfirmasiSelesai() {
       if (!durasiTerpenuhi) {
-        alert("Waktu pelaksanaan ujian 90 menit belum selesai. Tombol selesai akan aktif setelah durasi 90 menit terpenuhi.");
+        alert("Waktu pelaksanaan ujian 75 menit belum selesai. Tombol selesai akan aktif setelah durasi 75 menit terpenuhi.");
         return;
       }
       if (!confirm("Pastikan Anda sudah menekan tombol KIRIM (Submit) pada Google Form sebelum mengakhiri sesi. Lanjutkan?")) return;
@@ -761,12 +761,12 @@
     }
 
     function bukaPanelPengawas() {
-      const pin = prompt("Masukkan PIN Pengawas Ruang atau PIN Admin:");
+      const pin = prompt("Masukkan PIN Pengawas Ruang (1001–1006) atau PIN Admin:");
       if (pin === null) return;
 
       const akses = validasiPinPengawas(pin);
       if (!akses) {
-        alert("PIN salah. Gunakan PIN ruang atau PIN admin.");
+        alert("PIN salah. Gunakan PIN ruang (1001–1006) atau PIN admin.");
         return;
       }
 
@@ -906,6 +906,7 @@
           <td class="p-3 whitespace-nowrap space-x-2">
             <button onclick="bukaModalLog('${d.session_key}')" class="text-slate-700 hover:underline font-medium">Log</button>
             <button onclick="resetPeserta('${d.session_key}')" class="text-blue-700 hover:underline font-medium">Reset</button>
+            <button onclick="hapusPeserta('${d.session_key}', '${String(d.nama || "").replace(/'/g, "\\'")}')" class="text-red-600 hover:underline font-medium">Hapus</button>
           </td>
         `;
         tbody.appendChild(tr);
@@ -1024,7 +1025,7 @@
             <div>
               <div style="font-size:15px;font-weight:bold;letter-spacing:0.5px;">BERITA ACARA & DAFTAR HADIR SUMATIF AKHIR SEMESTER (SAS)</div>
               <div style="font-size:13px;font-weight:bold;">SMA NEGERI 9 SAROLANGUN</div>
-              <div style="font-size:11px;color:#334155;">Durasi Ujian: 90 Menit · Hari/Tanggal: ${tanggalHariIni}</div>
+              <div style="font-size:11px;color:#334155;">Durasi Ujian: 75 Menit · Hari/Tanggal: ${tanggalHariIni}</div>
             </div>
           </div>
 
@@ -1161,6 +1162,23 @@
         .from("exam_sessions")
         .update({ violations: 0, status: "MENGERJAKAN" })
         .eq("session_key", sessionKey);
+      muatTabelMonitoring();
+    }
+
+    async function hapusPeserta(sessionKey, namaPeserta = "") {
+      const label = namaPeserta ? `${namaPeserta} (${sessionKey})` : sessionKey;
+      if (!confirm(`Hapus permanen data sesi peserta ${label}?`)) return;
+
+      const { error } = await sbClient
+        .from("exam_sessions")
+        .delete()
+        .eq("session_key", sessionKey);
+
+      if (error) {
+        alert("Gagal menghapus peserta: " + error.message);
+        return;
+      }
+
       muatTabelMonitoring();
     }
 
