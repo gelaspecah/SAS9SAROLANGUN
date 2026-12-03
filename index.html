@@ -251,12 +251,16 @@
       </form>
     </div>
 
-    <!-- PENCARIAN CEPAT & FILTER STATUS -->
+    <!-- PENCARIAN CEPAT, FILTER HARI & FILTER STATUS -->
     <div class="bg-white rounded-xl shadow p-3 border border-slate-200 flex flex-wrap items-center justify-between gap-2">
       <input type="text" id="cari-peserta" oninput="renderBarisMonitoring()"
         placeholder="Cari NIS atau Nama peserta..."
         class="border border-slate-300 rounded-lg px-3 py-1.5 text-xs w-full sm:w-64 focus:outline-none focus:ring-2 focus:ring-blue-600" />
       <div class="flex items-center gap-2 flex-wrap">
+        <select id="filter-hari" onchange="renderBarisMonitoring()"
+          class="border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs bg-white font-medium">
+          <option value="SEMUA">Semua Hari Ujian</option>
+        </select>
         <select id="filter-status" onchange="renderBarisMonitoring()"
           class="border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs bg-white font-medium">
           <option value="SEMUA">Semua Status</option>
@@ -272,6 +276,7 @@
       <table class="w-full text-left border-collapse text-xs">
         <thead class="bg-slate-100 text-slate-700 border-b">
           <tr>
+            <th class="p-3">Hari Ujian</th>
             <th class="p-3">Ruang</th>
             <th class="p-3">NIS</th>
             <th class="p-3">Nama Peserta</th>
@@ -284,7 +289,7 @@
           </tr>
         </thead>
         <tbody id="tabel-monitoring" class="divide-y divide-slate-100">
-          <tr><td colspan="9" class="p-4 text-center text-slate-400">Belum ada peserta masuk.</td></tr>
+          <tr><td colspan="10" class="p-4 text-center text-slate-400">Belum ada peserta masuk.</td></tr>
         </tbody>
       </table>
     </div>
@@ -428,6 +433,43 @@
         return { isAdmin: false, ruang, label: `Pengawas ${ruang}` };
       }
       return null;
+    }
+
+    function formatHariUjian(isoOrMs) {
+      if (!isoOrMs) return "-";
+      const tgl = new Date(isoOrMs);
+      if (Number.isNaN(tgl.getTime())) return "-";
+      const hari = tgl.toLocaleDateString("id-ID", { weekday: "long" });
+      const tanggalSingkat = tgl.toLocaleDateString("id-ID", {
+        day: "2-digit",
+        month: "short",
+        year: "numeric"
+      });
+      return `${hari}, ${tanggalSingkat}`;
+    }
+
+    function sinkronkanOpsiFilterHari() {
+      const selectHari = document.getElementById("filter-hari");
+      if (!selectHari) return;
+      const nilaiSebelumnya = selectHari.value || "SEMUA";
+
+      const daftarHari = [
+        ...new Set(
+          (dataSesiPengawas || [])
+            .map((d) => formatHariUjian(d.started_at))
+            .filter((h) => h && h !== "-")
+        )
+      ];
+
+      selectHari.innerHTML = `<option value="SEMUA">Semua Hari Ujian</option>`;
+      daftarHari.forEach((hariLabel) => {
+        const opt = document.createElement("option");
+        opt.value = hariLabel;
+        opt.textContent = hariLabel;
+        selectHari.appendChild(opt);
+      });
+
+      selectHari.value = daftarHari.includes(nilaiSebelumnya) ? nilaiSebelumnya : "SEMUA";
     }
 
     // ==========================================
@@ -736,7 +778,7 @@
     }
 
     // ==========================================
-    // 4. PANEL PENGAWAS PER RUANG (1–6) & TOKEN AKTIF
+    // 4. PANEL PENGAWAS PER RUANG (1–6), HARI & TOKEN
     // ==========================================
     function toggleSuaraNotifikasi() {
       suaraAktif = !suaraAktif;
@@ -878,6 +920,11 @@
         }
       }
 
+      const hariFilter = document.getElementById("filter-hari")?.value || "SEMUA";
+      if (hariFilter !== "SEMUA") {
+        hasil = hasil.filter((d) => formatHariUjian(d.started_at) === hariFilter);
+      }
+
       const statusFilter = document.getElementById("filter-status")?.value || "SEMUA";
       if (statusFilter !== "SEMUA") {
         hasil = hasil.filter((d) => d.status === statusFilter);
@@ -896,6 +943,7 @@
     }
 
     function renderBarisMonitoring() {
+      sinkronkanOpsiFilterHari();
       const tbody = document.getElementById("tabel-monitoring");
       const daftar = getDataTersaringRuang();
       const lblRingkasan = document.getElementById("ringkasan-jumlah");
@@ -910,7 +958,7 @@
 
       if (!daftar || daftar.length === 0) {
         const ketRuang = !adalahAdmin && ruangPengawasAktif ? ` di ${ruangPengawasAktif}` : "";
-        tbody.innerHTML = `<tr><td colspan="9" class="p-4 text-center text-slate-400">Tidak ada data peserta sesuai filter${ketRuang}.</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="10" class="p-4 text-center text-slate-400">Tidak ada data peserta sesuai filter${ketRuang}.</td></tr>`;
         return;
       }
 
@@ -919,9 +967,11 @@
         let badgeColor = "bg-blue-100 text-blue-800";
         if (d.status === "TERKUNCI") badgeColor = "bg-red-100 text-red-800 font-bold";
         if (d.status === "SELESAI") badgeColor = "bg-emerald-100 text-emerald-800";
+        const hariLabel = formatHariUjian(d.started_at);
 
         const tr = document.createElement("tr");
         tr.innerHTML = `
+          <td class="p-3 font-medium text-slate-700 whitespace-nowrap">${hariLabel}</td>
           <td class="p-3 font-semibold text-blue-900">${d.ruang || "-"}</td>
           <td class="p-3 font-mono">${d.nis}</td>
           <td class="p-3 font-medium">${d.nama}</td>
@@ -946,7 +996,7 @@
 
       document.getElementById("modal-log-judul").textContent = `${sesi.nama} (${sesi.nis})`;
       document.getElementById("modal-log-sub").textContent =
-        `${sesi.ruang || "-"} · ${sesi.kelas} · Mapel: ${sesi.mapel} · Status: ${sesi.status}`;
+        `${formatHariUjian(sesi.started_at)} · ${sesi.ruang || "-"} · ${sesi.kelas} · Mapel: ${sesi.mapel} · Status: ${sesi.status}`;
 
       const logs = Array.isArray(sesi.logs) ? sesi.logs : [];
       const container = document.getElementById("modal-log-isi");
@@ -972,11 +1022,12 @@
         return;
       }
 
-      const header = ["Ruang", "NIS", "Nama Peserta", "Kelas", "Mapel", "Sisa Waktu", "Pelanggaran", "Status"];
+      const header = ["Hari Ujian", "Ruang", "NIS", "Nama Peserta", "Kelas", "Mapel", "Sisa Waktu", "Pelanggaran", "Status"];
       const baris = daftar.map((d) => {
         const sisaDetik = hitungDetikSisa(d);
         const sisaTeks = d.status === "SELESAI" ? "Selesai" : (sisaDetik === null ? "-" : formatDetik(sisaDetik));
         return [
+          formatHariUjian(d.started_at),
           d.ruang || "",
           d.nis || "",
           d.nama || "",
@@ -1012,17 +1063,19 @@
           ? "Semua Ruang (1–6)"
           : document.getElementById("filter-ruang-admin")?.value || "Semua Ruang");
 
-      const mapelSet = [...new Set(daftar.map((d) => d.mapel).filter(Boolean))];
-      const mapelLabel = mapelSet.length > 0 ? mapelSet.join(", ") : "-";
-      const totalHadir = daftar.length;
-      const totalTerkunci = daftar.filter((d) => d.status === "TERKUNCI").length;
-      const totalSelesai = daftar.filter((d) => d.status === "SELESAI").length;
-      const tanggalHariIni = new Date().toLocaleDateString("id-ID", {
+      const hariSet = [...new Set(daftar.map((d) => formatHariUjian(d.started_at)).filter((h) => h && h !== "-"))];
+      const hariLabel = hariSet.length > 0 ? hariSet.join(", ") : new Date().toLocaleDateString("id-ID", {
         weekday: "long",
         day: "numeric",
         month: "long",
         year: "numeric"
       });
+
+      const mapelSet = [...new Set(daftar.map((d) => d.mapel).filter(Boolean))];
+      const mapelLabel = mapelSet.length > 0 ? mapelSet.join(", ") : "-";
+      const totalHadir = daftar.length;
+      const totalTerkunci = daftar.filter((d) => d.status === "TERKUNCI").length;
+      const totalSelesai = daftar.filter((d) => d.status === "SELESAI").length;
 
       const rowsHtml = daftar.length > 0
         ? daftar.map((d, idx) => {
@@ -1031,6 +1084,7 @@
             return `
               <tr>
                 <td style="border:1px solid #334155;padding:6px;text-align:center;">${idx + 1}</td>
+                <td style="border:1px solid #334155;padding:6px;">${formatHariUjian(d.started_at)}</td>
                 <td style="border:1px solid #334155;padding:6px;">${d.ruang || "-"}</td>
                 <td style="border:1px solid #334155;padding:6px;font-family:monospace;">${d.nis}</td>
                 <td style="border:1px solid #334155;padding:6px;">${d.nama}</td>
@@ -1042,7 +1096,7 @@
               </tr>
             `;
           }).join("")
-        : `<tr><td colspan="9" style="border:1px solid #334155;padding:10px;text-align:center;color:#64748b;">Belum ada data peserta pada ruang ini.</td></tr>`;
+        : `<tr><td colspan="10" style="border:1px solid #334155;padding:10px;text-align:center;color:#64748b;">Belum ada data peserta pada ruang ini.</td></tr>`;
 
       const printContainer = document.getElementById("print-area");
       printContainer.innerHTML = `
@@ -1052,7 +1106,7 @@
             <div>
               <div style="font-size:15px;font-weight:bold;letter-spacing:0.5px;">BERITA ACARA & DAFTAR HADIR SUMATIF AKHIR SEMESTER (SAS)</div>
               <div style="font-size:13px;font-weight:bold;">SMA NEGERI 9 SAROLANGUN</div>
-              <div style="font-size:11px;color:#334155;">Durasi Ujian: 40 Menit · Hari/Tanggal: ${tanggalHariIni}</div>
+              <div style="font-size:11px;color:#334155;">Durasi Ujian: 40 Menit · Hari Pelaksanaan: ${hariLabel}</div>
             </div>
           </div>
 
@@ -1070,6 +1124,7 @@
             <thead>
               <tr style="background:#f1f5f9;">
                 <th style="border:1px solid #334155;padding:6px;width:36px;">No</th>
+                <th style="border:1px solid #334155;padding:6px;">Hari Ujian</th>
                 <th style="border:1px solid #334155;padding:6px;">Ruang</th>
                 <th style="border:1px solid #334155;padding:6px;">NIS</th>
                 <th style="border:1px solid #334155;padding:6px;">Nama Peserta</th>
@@ -1243,7 +1298,7 @@
         .order("created_at", { ascending: false });
 
       if (error) {
-        tbody.innerHTML = `<tr><td colspan="9" class="p-4 text-center text-red-600">Error: ${error.message}</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="10" class="p-4 text-center text-red-600">Error: ${error.message}</td></tr>`;
         return;
       }
 
