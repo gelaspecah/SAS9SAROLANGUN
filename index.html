@@ -251,15 +251,19 @@
       </form>
     </div>
 
-    <!-- PENCARIAN CEPAT, FILTER HARI & FILTER STATUS -->
+    <!-- PENCARIAN CEPAT, FILTER HARI, MAPEL & STATUS -->
     <div class="bg-white rounded-xl shadow p-3 border border-slate-200 flex flex-wrap items-center justify-between gap-2">
       <input type="text" id="cari-peserta" oninput="renderBarisMonitoring()"
         placeholder="Cari NIS atau Nama peserta..."
-        class="border border-slate-300 rounded-lg px-3 py-1.5 text-xs w-full sm:w-64 focus:outline-none focus:ring-2 focus:ring-blue-600" />
+        class="border border-slate-300 rounded-lg px-3 py-1.5 text-xs w-full sm:w-56 focus:outline-none focus:ring-2 focus:ring-blue-600" />
       <div class="flex items-center gap-2 flex-wrap">
         <select id="filter-hari" onchange="renderBarisMonitoring()"
           class="border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs bg-white font-medium">
           <option value="SEMUA">Semua Hari Ujian</option>
+        </select>
+        <select id="filter-mapel" onchange="renderBarisMonitoring()"
+          class="border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs bg-white font-medium">
+          <option value="SEMUA">Semua Mata Pelajaran</option>
         </select>
         <select id="filter-status" onchange="renderBarisMonitoring()"
           class="border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs bg-white font-medium">
@@ -470,6 +474,33 @@
       });
 
       selectHari.value = daftarHari.includes(nilaiSebelumnya) ? nilaiSebelumnya : "SEMUA";
+    }
+
+    function sinkronkanOpsiFilterMapel() {
+      const selectMapel = document.getElementById("filter-mapel");
+      if (!selectMapel) return;
+      const nilaiSebelumnya = selectMapel.value || "SEMUA";
+
+      const daftarMapel = [
+        ...new Set(
+          [
+            ...(dataSesiPengawas || []).map((d) => d.mapel),
+            ...(daftarTokenCache || []).map((t) => t.mapel)
+          ]
+            .map((m) => String(m || "").trim())
+            .filter(Boolean)
+        )
+      ].sort((a, b) => a.localeCompare(b, "id"));
+
+      selectMapel.innerHTML = `<option value="SEMUA">Semua Mata Pelajaran</option>`;
+      daftarMapel.forEach((mapelNama) => {
+        const opt = document.createElement("option");
+        opt.value = mapelNama;
+        opt.textContent = mapelNama;
+        selectMapel.appendChild(opt);
+      });
+
+      selectMapel.value = daftarMapel.includes(nilaiSebelumnya) ? nilaiSebelumnya : "SEMUA";
     }
 
     // ==========================================
@@ -778,7 +809,7 @@
     }
 
     // ==========================================
-    // 4. PANEL PENGAWAS PER RUANG (1–6), HARI & TOKEN
+    // 4. PANEL PENGAWAS PER RUANG (1–6), HARI, MAPEL & TOKEN
     // ==========================================
     function toggleSuaraNotifikasi() {
       suaraAktif = !suaraAktif;
@@ -925,6 +956,11 @@
         hasil = hasil.filter((d) => formatHariUjian(d.started_at) === hariFilter);
       }
 
+      const mapelFilter = document.getElementById("filter-mapel")?.value || "SEMUA";
+      if (mapelFilter !== "SEMUA") {
+        hasil = hasil.filter((d) => String(d.mapel || "").trim() === mapelFilter);
+      }
+
       const statusFilter = document.getElementById("filter-status")?.value || "SEMUA";
       if (statusFilter !== "SEMUA") {
         hasil = hasil.filter((d) => d.status === statusFilter);
@@ -944,6 +980,7 @@
 
     function renderBarisMonitoring() {
       sinkronkanOpsiFilterHari();
+      sinkronkanOpsiFilterMapel();
       const tbody = document.getElementById("tabel-monitoring");
       const daftar = getDataTersaringRuang();
       const lblRingkasan = document.getElementById("ringkasan-jumlah");
@@ -1048,9 +1085,13 @@
       const labelRuang = !adalahAdmin && ruangPengawasAktif
         ? ruangPengawasAktif.toLowerCase().replace(/\s+/g, "-")
         : (document.getElementById("filter-ruang-admin")?.value || "semua-ruang").toLowerCase().replace(/\s+/g, "-");
+      const mapelDipilih = document.getElementById("filter-mapel")?.value || "SEMUA";
+      const labelMapel = mapelDipilih !== "SEMUA"
+        ? `-${mapelDipilih.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "")}`
+        : "";
 
       a.href = url;
-      a.download = `rekap-sas-sman9-${labelRuang}.csv`;
+      a.download = `rekap-sas-sman9-${labelRuang}${labelMapel}.csv`;
       a.click();
       URL.revokeObjectURL(url);
     }
@@ -1071,8 +1112,11 @@
         year: "numeric"
       });
 
+      const mapelFilter = document.getElementById("filter-mapel")?.value || "SEMUA";
       const mapelSet = [...new Set(daftar.map((d) => d.mapel).filter(Boolean))];
-      const mapelLabel = mapelSet.length > 0 ? mapelSet.join(", ") : "-";
+      const mapelLabel = mapelFilter !== "SEMUA"
+        ? mapelFilter
+        : (mapelSet.length > 0 ? mapelSet.join(", ") : "-");
       const totalHadir = daftar.length;
       const totalTerkunci = daftar.filter((d) => d.status === "TERKUNCI").length;
       const totalSelesai = daftar.filter((d) => d.status === "SELESAI").length;
@@ -1096,7 +1140,7 @@
               </tr>
             `;
           }).join("")
-        : `<tr><td colspan="10" style="border:1px solid #334155;padding:10px;text-align:center;color:#64748b;">Belum ada data peserta pada ruang ini.</td></tr>`;
+        : `<tr><td colspan="10" style="border:1px solid #334155;padding:10px;text-align:center;color:#64748b;">Belum ada data peserta pada filter ini.</td></tr>`;
 
       const printContainer = document.getElementById("print-area");
       printContainer.innerHTML = `
@@ -1224,6 +1268,7 @@
       }
 
       daftarTokenCache = data || [];
+      sinkronkanOpsiFilterMapel();
       const daftarTampil = adalahAdmin
         ? daftarTokenCache
         : daftarTokenCache.filter((d) => Boolean(d.aktif));
